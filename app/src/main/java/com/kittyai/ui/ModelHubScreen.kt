@@ -55,19 +55,19 @@ private val characters = listOf(
     KittyCharacter(
         "ALPHA", "المساعدة الشخصية",
         "للمحادثات والأفكار والمساعدة اليومية",
-        R.drawable.alpha_gray, Pink,
+        R.drawable.alpha_cyber, Pink,
         "أهلاً! أنا ALPHA، جاهزة أساعدك."
     ),
     KittyCharacter(
         "NEXUS", "خبيرة التقنية",
         "للبرمجة وتحليل المشاكل والأكواد",
-        R.drawable.alpha_gray, Purple,
+        R.drawable.nexus_cyber, Purple,
         "أنا NEXUS. ابعتلي مشكلتك التقنية."
     ),
     KittyCharacter(
         "المُعَلِّمة", "المعلمة الذكية",
         "للتعلم والشرح والتدريب",
-        R.drawable.stacy_orange, Cyan,
+        R.drawable.teacher_cyber, Cyan,
         "أنا المُعَلِّمة، يلا نتعلم حاجة جديدة."
     )
 )
@@ -287,7 +287,7 @@ fun ModelHubScreen() {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(218.dp)
+                    .height(232.dp)
                     .border(1.dp, Purple.copy(alpha = .55f), RoundedCornerShape(26.dp)),
                 shape = RoundedCornerShape(26.dp),
                 colors = CardDefaults.cardColors(containerColor = Panel)
@@ -307,14 +307,28 @@ fun ModelHubScreen() {
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Image(
-                            painter = painterResource(current.image),
-                            contentDescription = current.name,
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxHeight(),
-                            contentScale = ContentScale.Fit
-                        )
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color.White.copy(alpha = 0.62f))
+                                .border(
+                                    1.dp,
+                                    Color.White.copy(alpha = 0.95f),
+                                    RoundedCornerShape(20.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(current.image),
+                                contentDescription = current.name,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(5.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                        }
                         Spacer(Modifier.width(8.dp))
                         Column(
                             modifier = Modifier.weight(1.15f),
@@ -586,7 +600,7 @@ fun ModelHubScreen() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceAround
         ) {
-            BottomItem("⌂", "الرئيسية", true) { }
+            BottomItem("⌂", "الرئيسية", activePage == "home") { activePage = "home" }
             BottomItem("▣", "النماذج", false) { showModelHub = true }
 
             Button(
@@ -604,8 +618,8 @@ fun ModelHubScreen() {
                 Text("🎙", fontSize = 25.sp)
             }
 
-            BottomItem("▥", "الإحصائيات", false) { activePage = "diagnostics" }
-            BottomItem("⋯", "المزيد", false) { activePage = "memory" }
+            BottomItem("▥", "الإحصائيات", activePage == "diagnostics") { activePage = "diagnostics" }
+            BottomItem("⋯", "المزيد", activePage == "memory") { activePage = "memory" }
         }
     }
 
@@ -651,28 +665,48 @@ private fun CharacterTile(
 ) {
     Column(
         modifier = Modifier
-            .width(112.dp)
+            .width(124.dp)
             .clip(RoundedCornerShape(19.dp))
             .background(
-                if (selected) Color(0xFFDCEBFA) else Panel
+                Brush.verticalGradient(
+                    listOf(
+                        if (selected) Color(0xFFEAF5FF) else Color(0xFFF7FBFF),
+                        if (selected) Color(0xFFD7E9FF) else Color(0xFFE8F2FC)
+                    )
+                )
             )
             .border(
                 1.dp,
-                if (selected) character.color else Color.White.copy(alpha = .10f),
+                if (selected) character.color else Color(0xFF8CA9C5).copy(alpha = .35f),
                 RoundedCornerShape(19.dp)
             )
             .clickable(onClick = onClick)
             .padding(9.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Image(
-            painter = painterResource(character.image),
-            contentDescription = character.name,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(92.dp),
-            contentScale = ContentScale.Fit
-        )
+                .height(116.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(Color.White.copy(alpha = 0.72f))
+                .border(
+                    1.dp,
+                    Color.White.copy(alpha = 0.95f),
+                    RoundedCornerShape(15.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(character.image),
+                contentDescription = character.name,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(112.dp)
+                    .padding(3.dp),
+                contentScale = ContentScale.Fit
+            )
+        }
         Text(
             character.name,
             color = character.color,
@@ -687,8 +721,20 @@ private fun CharacterTile(
             maxLines = 1
         )
         if (selected) {
-            Spacer(Modifier.height(5.dp))
-            Text("● مختارة", color = Green, fontSize = 9.sp)
+            Spacer(Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xFFD7F4EA))
+                    .padding(horizontal = 11.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    "✓ مختارة",
+                    color = Color(0xFF168B78),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -704,19 +750,30 @@ private fun QuickAction(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(color.copy(alpha = .28f), Panel)
+                    listOf(
+                        Color.White.copy(alpha = 0.96f),
+                        color.copy(alpha = 0.10f)
+                    )
                 )
             )
-            .border(1.dp, color.copy(alpha = .45f), RoundedCornerShape(18.dp))
+            .border(1.dp, color.copy(alpha = 0.32f), RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 13.dp),
+            .padding(horizontal = 10.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(symbol, color = color, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(5.dp))
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(color.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(symbol, color = color, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(8.dp))
         Text(
             title,
             color = Color(0xFF17324D),
@@ -742,21 +799,25 @@ private fun BottomItem(
 ) {
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(13.dp))
+            .clip(RoundedCornerShape(15.dp))
+            .background(
+                if (selected) Color(0xFFDCEBFA) else Color.Transparent
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             symbol,
-            color = if (selected) Pink else Muted,
+            color = if (selected) Purple else Muted,
             fontSize = 23.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
             label,
             color = if (selected) Color(0xFF17324D) else Muted,
-            fontSize = 9.sp
+            fontSize = 9.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
         )
     }
 }
