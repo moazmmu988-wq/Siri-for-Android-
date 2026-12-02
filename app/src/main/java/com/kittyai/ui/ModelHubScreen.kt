@@ -33,14 +33,14 @@ import com.kittyai.models.ModelCatalog
 import com.kittyai.models.ModelDownloadRepository
 import java.io.File
 
-private val Bg = Color(0xFF090817)
-private val Panel = Color(0xFF17132B)
-private val Panel2 = Color(0xFF21163D)
-private val Purple = Color(0xFFB65CFF)
-private val Pink = Color(0xFFFF63C3)
-private val Cyan = Color(0xFF58DDF5)
-private val Green = Color(0xFF42D6A4)
-private val Muted = Color(0xFFB8AECF)
+private val Bg = Color(0xFFEAF4FF)
+private val Panel = Color(0xDDFBFDFF)
+private val Panel2 = Color(0xFFE0EEFF)
+private val Purple = Color(0xFF2878D8)
+private val Pink = Color(0xFF16BDEB)
+private val Cyan = Color(0xFF2478D8)
+private val Green = Color(0xFF168B78)
+private val Muted = Color(0xFF526985)
 
 private data class KittyCharacter(
     val name: String,
@@ -53,22 +53,22 @@ private data class KittyCharacter(
 
 private val characters = listOf(
     KittyCharacter(
-        "Kitty", "المساعدة الشخصية",
+        "ALPHA", "المساعدة الشخصية",
         "للمحادثات والأفكار والمساعدة اليومية",
-        R.drawable.kitty_pink, Pink,
-        "أهلاً! أنا Kitty، جاهزة أساعدك."
+        R.drawable.alpha_gray, Pink,
+        "أهلاً! أنا ALPHA، جاهزة أساعدك."
     ),
     KittyCharacter(
-        "ALPHA", "خبيرة التقنية",
+        "NEXUS", "خبيرة التقنية",
         "للبرمجة وتحليل المشاكل والأكواد",
         R.drawable.alpha_gray, Purple,
-        "أنا ALPHA. ابعتلي مشكلتك التقنية."
+        "أنا NEXUS. ابعتلي مشكلتك التقنية."
     ),
     KittyCharacter(
-        "STACY", "المعلمة الذكية",
+        "المُعَلِّمة", "المعلمة الذكية",
         "للتعلم والشرح والتدريب",
         R.drawable.stacy_orange, Cyan,
-        "أنا STACY، يلا نتعلم حاجة جديدة."
+        "أنا المُعَلِّمة، يلا نتعلم حاجة جديدة."
     )
 )
 
@@ -214,9 +214,10 @@ fun ModelHubScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF100A25), Bg, Color(0xFF120D26))
+                    listOf(Color(0xFFF8FCFF), Bg, Color(0xFFDCEBFF))
                 )
             )
     ) {
@@ -244,13 +245,13 @@ fun ModelHubScreen() {
                             .border(1.dp, Purple.copy(alpha = .6f), RoundedCornerShape(16.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("🐾", fontSize = 27.sp)
+                        Text("A", color = Cyan, fontSize = 29.sp, fontWeight = FontWeight.Black)
                     }
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(
-                            "Kitty AI",
-                            color = Color.White,
+                            "Alpha AI",
+                            color = Color(0xFF17324D),
                             fontSize = 25.sp,
                             fontWeight = FontWeight.Black
                         )
@@ -266,7 +267,7 @@ fun ModelHubScreen() {
                     IconButton(onClick = {
                         notice("القائمة", "أقسام التطبيق الإضافية قيد التطوير.")
                     }) {
-                        Text("☰", color = Color.White, fontSize = 25.sp)
+                        Text("☰", color = Color(0xFF17324D), fontSize = 25.sp)
                     }
                     IconButton(
                         onClick = { showModelHub = true },
@@ -296,7 +297,7 @@ fun ModelHubScreen() {
                         .fillMaxSize()
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color(0xFF29114A), Color(0xFF17132B), Color(0xFF10182D))
+                                listOf(Color(0xFFE8F4FF), Color(0xFFF9FCFF), Color(0xFFD8E9FA))
                             )
                         )
                 ) {
@@ -321,12 +322,12 @@ fun ModelHubScreen() {
                         ) {
                             Text(
                                 "مرحباً بك في",
-                                color = Color.White,
+                                color = Color(0xFF17324D),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                "Kitty AI",
+                                "Alpha AI",
                                 color = current.color,
                                 fontSize = 25.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -334,13 +335,13 @@ fun ModelHubScreen() {
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 current.greeting,
-                                color = Color.White,
+                                color = Color(0xFF17324D),
                                 fontSize = 13.sp,
                                 lineHeight = 20.sp
                             )
                             Spacer(Modifier.height(10.dp))
                             Surface(
-                                color = Color(0xFF35204F),
+                                color = Color(0xFFDCEBFA),
                                 shape = RoundedCornerShape(50.dp)
                             ) {
                                 Text(
@@ -382,7 +383,7 @@ fun ModelHubScreen() {
                     ) {
                         Text(
                             "الصوت المصري",
-                            color = Color.White,
+                            color = Color(0xFF17324D),
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -397,7 +398,7 @@ fun ModelHubScreen() {
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF38205B)),
+                                .background(Color(0xFFDCEBFA)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text("▶", color = Pink, fontSize = 21.sp)
@@ -406,7 +407,7 @@ fun ModelHubScreen() {
                         Column(Modifier.weight(1f)) {
                             Text(
                                 "KemeTone",
-                                color = Color.White,
+                                color = Color(0xFF17324D),
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -417,7 +418,7 @@ fun ModelHubScreen() {
                             )
                         }
                         Surface(
-                            color = Color(0xFF38205B),
+                            color = Color(0xFFDCEBFA),
                             shape = RoundedCornerShape(30.dp)
                         ) {
                             Text(
@@ -429,7 +430,7 @@ fun ModelHubScreen() {
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    HorizontalDivider(color = Color.White.copy(alpha = .08f))
+                    HorizontalDivider(color = Color(0xFF17324D).copy(alpha = .12f))
                     Spacer(Modifier.height(9.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("●", color = Green, fontSize = 12.sp)
@@ -512,13 +513,13 @@ fun ModelHubScreen() {
                 QuickAction(
                     modifier = Modifier.weight(1f),
                     title = "عن التطبيق",
-                    subtitle = "معلومات Kitty AI",
+                    subtitle = "معلومات Alpha AI",
                     symbol = "ⓘ",
                     color = Color(0xFFFFB04F),
                     onClick = {
                         notice(
-                            "عن Kitty AI",
-                            "مساعد شخصي بثلاث شخصيات، مع دعم مخطط للنماذج المحلية والصوت المصري."
+                            "عن Alpha AI",
+                            "Alpha AI: مساعد شخصي بهوية روبوتية، مع دعم مخطط للنماذج المحلية والصوت المصري."
                         )
                     }
                 )
@@ -545,7 +546,7 @@ fun ModelHubScreen() {
                     Spacer(Modifier.height(5.dp))
                     Text(
                         selectedModel?.name ?: "لم يتم اختيار نموذج",
-                        color = Color.White,
+                        color = Color(0xFF17324D),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -574,7 +575,7 @@ fun ModelHubScreen() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF100C20))
+                .background(Color(0xFFF5FAFF))
                 .border(
                     width = 1.dp,
                     color = Purple.copy(alpha = .25f),
@@ -616,7 +617,7 @@ fun ModelHubScreen() {
                 Text(dialogTitle, color = Pink, fontWeight = FontWeight.Bold)
             },
             text = {
-                Text(dialogMessage, color = Color.White, lineHeight = 21.sp)
+                Text(dialogMessage, color = Color(0xFF17324D), lineHeight = 21.sp)
             },
             confirmButton = {
                 TextButton(onClick = { showDialog = false }) {
@@ -635,7 +636,7 @@ private fun SectionHeading(title: String, subtitle: String, symbol: String) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column {
-            Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = Color(0xFF17324D), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(subtitle, color = Muted, fontSize = 11.sp)
         }
         Text(symbol, color = Purple, fontSize = 24.sp)
@@ -653,7 +654,7 @@ private fun CharacterTile(
             .width(112.dp)
             .clip(RoundedCornerShape(19.dp))
             .background(
-                if (selected) Color(0xFF30204B) else Panel
+                if (selected) Color(0xFFDCEBFA) else Panel
             )
             .border(
                 1.dp,
@@ -718,7 +719,7 @@ private fun QuickAction(
         Spacer(Modifier.height(5.dp))
         Text(
             title,
-            color = Color.White,
+            color = Color(0xFF17324D),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
@@ -754,7 +755,7 @@ private fun BottomItem(
         )
         Text(
             label,
-            color = if (selected) Color.White else Muted,
+            color = if (selected) Color(0xFF17324D) else Muted,
             fontSize = 9.sp
         )
     }
@@ -790,7 +791,7 @@ private fun ModelManagerScreen(
             Column {
                 Text(
                     "مركز النماذج",
-                    color = Color.White,
+                    color = Color(0xFF17324D),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -813,7 +814,7 @@ private fun ModelManagerScreen(
             Column(Modifier.padding(15.dp)) {
                 Text("حالة التنزيل", color = Purple, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(5.dp))
-                Text(status, color = Color.White, fontSize = 13.sp)
+                Text(status, color = Color(0xFF17324D), fontSize = 13.sp)
 
                 if (downloadingId != null) {
                     Spacer(Modifier.height(12.dp))
@@ -843,7 +844,7 @@ private fun ModelManagerScreen(
                         onClick = onCancel,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("إلغاء التنزيل")
+                        Text("إلغاء التنزيل", color = Color(0xFF17324D))
                     }
                 }
             }
@@ -863,7 +864,7 @@ private fun ModelManagerScreen(
                 Column(Modifier.padding(15.dp)) {
                     Text(
                         model.name,
-                        color = Color.White,
+                        color = Color(0xFF17324D),
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
                     )
@@ -895,7 +896,7 @@ private fun ModelManagerScreen(
                                 Text(
                                     if (selectedModel?.id == model.id) "النموذج المختار"
                                     else "اختيار النموذج",
-                                    color = Bg
+                                    color = Color.White
                                 )
                             }
                         }
@@ -906,7 +907,7 @@ private fun ModelManagerScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(containerColor = Purple)
                             ) {
-                                Text("تنزيل النموذج", color = Bg)
+                                Text("تنزيل النموذج", color = Color.White)
                             }
                         }
                     }

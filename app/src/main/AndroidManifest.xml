@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:icon="@drawable/kitty_ai_icon" android:roundIcon="@drawable/kitty_ai_icon"
         android:allowBackup="false"
-        android:label="Kitty AI"
+        android:label="Alpha AI"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
