@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import com.kittyai.R
+import com.kittyai.settings.AppPreferences
 import com.kittyai.models.AiModel
 import com.kittyai.models.ModelCatalog
 import com.kittyai.models.ModelDownloadRepository
@@ -76,9 +77,16 @@ fun ModelHubScreen() {
     val context = LocalContext.current
     val repository = remember { ModelDownloadRepository(context) }
     val models = ModelCatalog.models
+    val preferences = remember { AppPreferences(context.applicationContext) }
+    var activePage by remember { mutableStateOf("home") }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
 
-    var selectedCharacter by remember { mutableIntStateOf(0) }
+    var selectedCharacter by remember {
+        mutableIntStateOf(
+            characters.indexOfFirst { it.name.equals(preferences.selectedCharacter, true) }
+                .coerceAtLeast(0)
+        )
+    }
     var showModelHub by remember { mutableStateOf(false) }
     var selectedModel by remember { mutableStateOf<AiModel?>(null) }
     var downloadingId by remember { mutableStateOf<String?>(null) }
@@ -153,6 +161,28 @@ fun ModelHubScreen() {
         }
     }
 
+    if (activePage == "chat") {
+        KittyChatScreen(context, onBack = { activePage = "home" })
+        return
+    }
+    if (activePage == "settings") {
+        KittySettingsScreen(
+            context,
+            onBack = { activePage = "home" },
+            onMemory = { activePage = "memory" },
+            onDiagnostics = { activePage = "diagnostics" }
+        )
+        return
+    }
+    if (activePage == "memory") {
+        KittyMemoryScreen(context, onBack = { activePage = "settings" })
+        return
+    }
+    if (activePage == "diagnostics") {
+        KittyDiagnosticsScreen(context, onBack = { activePage = "settings" })
+        return
+    }
+
     if (showModelHub) {
         ModelManagerScreen(
             models = models,
@@ -167,6 +197,7 @@ fun ModelHubScreen() {
             onDownload = { startDownload(it) },
             onSelect = {
                 selectedModel = it
+                preferences.selectedModel = it.id
                 completedFile = repository.modelFile(it)
                 status = "تم اختيار ${it.name}"
             },
@@ -434,7 +465,10 @@ fun ModelHubScreen() {
                     CharacterTile(
                         character = character,
                         selected = selectedCharacter == index,
-                        onClick = { selectedCharacter = index }
+                        onClick = {
+                            selectedCharacter = index
+                            preferences.selectedCharacter = character.name
+                        }
                     )
                 }
             }
@@ -473,9 +507,7 @@ fun ModelHubScreen() {
                     subtitle = "تخصيص التطبيق",
                     symbol = "☷",
                     color = Cyan,
-                    onClick = {
-                        notice("إعدادات التطبيق", "خيارات الصوت والمظهر والأذونات هتتضاف في المرحلة القادمة.")
-                    }
+                    onClick = { activePage = "settings" }
                 )
                 QuickAction(
                     modifier = Modifier.weight(1f),
@@ -571,12 +603,8 @@ fun ModelHubScreen() {
                 Text("🎙", fontSize = 25.sp)
             }
 
-            BottomItem("▥", "الإحصائيات", false) {
-                notice("الإحصائيات", "هتظهر هنا إحصائيات الاستخدام والتنزيلات بعد إضافة نظام التسجيل.")
-            }
-            BottomItem("⋯", "المزيد", false) {
-                notice("المزيد", "الأقسام الإضافية قيد التطوير.")
-            }
+            BottomItem("▥", "الإحصائيات", false) { activePage = "diagnostics" }
+            BottomItem("⋯", "المزيد", false) { activePage = "memory" }
         }
     }
 

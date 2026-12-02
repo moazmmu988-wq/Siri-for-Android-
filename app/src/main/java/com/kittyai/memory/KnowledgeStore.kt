@@ -102,6 +102,15 @@ class KnowledgeStore(context: Context) :
         )
     }
 
+    fun getApprovedMemories(userId: String, limit: Int = 100): List<KnowledgeItem> {
+        return queryItems(
+            userId = userId,
+            type = KnowledgeType.MEMORY,
+            approvedOnly = true,
+            limit = limit.coerceIn(1, 200)
+        )
+    }
+
     fun getPending(userId: String, limit: Int = 100): List<KnowledgeItem> {
         return queryItems(
             userId = userId,
