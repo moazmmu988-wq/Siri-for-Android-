@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
-    <application
+    <application android:icon="@drawable/kitty_ai_icon" android:roundIcon="@drawable/kitty_ai_icon"
         android:allowBackup="false"
         android:label="Kitty AI"
         android:supportsRtl="true"
