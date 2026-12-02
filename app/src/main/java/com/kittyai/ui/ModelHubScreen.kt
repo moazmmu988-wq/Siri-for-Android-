@@ -4,11 +4,14 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
@@ -28,11 +32,14 @@ import com.kittyai.models.ModelCatalog
 import com.kittyai.models.ModelDownloadRepository
 import java.io.File
 
-private val Background = Color(0xFF10111D)
-private val Panel = Color(0xFF1D2031)
-private val Pink = Color(0xFFFF86B7)
-private val Purple = Color(0xFFB49AFF)
-private val Cyan = Color(0xFF78DCE8)
+private val Bg = Color(0xFF090817)
+private val Panel = Color(0xFF17132B)
+private val Panel2 = Color(0xFF21163D)
+private val Purple = Color(0xFFB65CFF)
+private val Pink = Color(0xFFFF63C3)
+private val Cyan = Color(0xFF58DDF5)
+private val Green = Color(0xFF42D6A4)
+private val Muted = Color(0xFFB8AECF)
 
 private data class KittyCharacter(
     val name: String,
@@ -45,28 +52,22 @@ private data class KittyCharacter(
 
 private val characters = listOf(
     KittyCharacter(
-        "Kitty",
-        "المساعدة السريعة",
-        "رفيقتك للمحادثات والأفكار والمساعدة اليومية",
-        R.drawable.kitty_pink,
-        Pink,
+        "Kitty", "المساعدة الشخصية",
+        "للمحادثات والأفكار والمساعدة اليومية",
+        R.drawable.kitty_pink, Pink,
         "أهلاً! أنا Kitty، جاهزة أساعدك."
     ),
     KittyCharacter(
-        "ALPHA",
-        "خبيرة البرمجة",
-        "للكود وتحليل المشاكل وشرح الحلول التقنية",
-        R.drawable.alpha_gray,
-        Purple,
-        "أهلاً، أنا ALPHA. خلينا نحل المشكلة."
+        "ALPHA", "خبيرة التقنية",
+        "للبرمجة وتحليل المشاكل والأكواد",
+        R.drawable.alpha_gray, Purple,
+        "أنا ALPHA. ابعتلي مشكلتك التقنية."
     ),
     KittyCharacter(
-        "STACY",
-        "المعلمة الذكية",
-        "للتعلم والشرح والتدريب على اللغات",
-        R.drawable.stacy_orange,
-        Cyan,
-        "مرحباً! أنا STACY، مستعدة نبدأ التعلم."
+        "STACY", "المعلمة الذكية",
+        "للتعلم والشرح والتدريب",
+        R.drawable.stacy_orange, Cyan,
+        "أنا STACY، يلا نتعلم حاجة جديدة."
     )
 )
 
@@ -75,20 +76,30 @@ fun ModelHubScreen() {
     val context = LocalContext.current
     val repository = remember { ModelDownloadRepository(context) }
     val models = ModelCatalog.models
-    val pagerState = rememberPagerState(pageCount = { characters.size })
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
 
-    var showSettings by remember { mutableStateOf(false) }
+    var selectedCharacter by remember { mutableIntStateOf(0) }
+    var showModelHub by remember { mutableStateOf(false) }
     var selectedModel by remember { mutableStateOf<AiModel?>(null) }
     var downloadingId by remember { mutableStateOf<String?>(null) }
-    var downloadTask by remember { mutableStateOf<ModelDownloadRepository.DownloadTask?>(null) }
+    var downloadTask by remember {
+        mutableStateOf<ModelDownloadRepository.DownloadTask?>(null)
+    }
     var downloadedBytes by remember { mutableLongStateOf(0L) }
     var totalBytes by remember { mutableStateOf<Long?>(null) }
-    var status by remember { mutableStateOf("اختار قطتك المفضلة وابدأ") }
+    var status by remember { mutableStateOf("اختار شخصيتك وابدأ") }
     var completedFile by remember { mutableStateOf<File?>(null) }
-    var showChatNotice by remember { mutableStateOf(false) }
+    var favorite by remember { mutableStateOf(false) }
 
-    val mainHandler = remember { Handler(Looper.getMainLooper()) }
-    val currentCharacter = characters[pagerState.currentPage]
+    var dialogTitle by remember { mutableStateOf("") }
+    var dialogMessage by remember { mutableStateOf("") }
+    var showDialog by remember { mutableStateOf(false) }
+
+    fun notice(title: String, message: String) {
+        dialogTitle = title
+        dialogMessage = message
+        showDialog = true
+    }
 
     fun startDownload(model: AiModel) {
         if (downloadingId != null) return
@@ -142,145 +153,606 @@ fun ModelHubScreen() {
         }
     }
 
-    if (showSettings) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Background)
-                .padding(18.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text("مركز النماذج", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Text("إدارة نماذج الذكاء الاصطناعي", color = Color.LightGray, fontSize = 12.sp)
-                }
-                TextButton(onClick = { showSettings = false }) {
-                    Text("رجوع", color = Pink)
-                }
+    if (showModelHub) {
+        ModelManagerScreen(
+            models = models,
+            repository = repository,
+            selectedModel = selectedModel,
+            downloadingId = downloadingId,
+            downloadedBytes = downloadedBytes,
+            totalBytes = totalBytes,
+            status = status,
+            completedFile = completedFile,
+            onBack = { showModelHub = false },
+            onDownload = { startDownload(it) },
+            onSelect = {
+                selectedModel = it
+                completedFile = repository.modelFile(it)
+                status = "تم اختيار ${it.name}"
+            },
+            onCancel = {
+                downloadTask?.cancel()
+                status = "جارٍ إلغاء التنزيل..."
             }
-
-            Spacer(Modifier.height(14.dp))
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Panel),
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(15.dp)) {
-                    Text(status, color = Color.White)
-                    if (downloadingId != null) {
-                        Spacer(Modifier.height(12.dp))
-                        val fraction = totalBytes?.takeIf { it > 0L }
-                            ?.let { (downloadedBytes.toFloat() / it).coerceIn(0f, 1f) }
-
-                        if (fraction != null) {
-                            LinearProgressIndicator(
-                                progress = { fraction },
-                                modifier = Modifier.fillMaxWidth(),
-                                color = Pink
-                            )
-                            Text(
-                                "${formatBytes(downloadedBytes)} / ${formatBytes(totalBytes!!)}",
-                                color = Color.LightGray,
-                                fontSize = 12.sp
-                            )
-                        } else {
-                            LinearProgressIndicator(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = Pink
-                            )
-                            Text(formatBytes(downloadedBytes), color = Color.LightGray)
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                downloadTask?.cancel()
-                                status = "جارٍ إلغاء التنزيل..."
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("إلغاء التنزيل")
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            models.forEach { model ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Panel),
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp)
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(model.name, color = Color.White, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            "${model.parameterCount} · ${model.quantization.label}",
-                            color = Pink
-                        )
-                        Spacer(Modifier.height(5.dp))
-                        Text(model.description, color = Color.LightGray, fontSize = 13.sp)
-                        Spacer(Modifier.height(12.dp))
-
-                        when {
-                            downloadingId == model.id -> {
-                                Text("التنزيل جارٍ...", color = Pink)
-                            }
-                            repository.isPresent(model) -> {
-                                Text("موجود على الجهاز", color = Color(0xFF62D6B5))
-                                OutlinedButton(
-                                    onClick = {
-                                        selectedModel = model
-                                        completedFile = repository.modelFile(model)
-                                        status = "تم اختيار ${model.name}"
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("اختيار النموذج")
-                                }
-                            }
-                            else -> {
-                                Button(
-                                    onClick = { startDownload(model) },
-                                    enabled = downloadingId == null,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Pink)
-                                ) {
-                                    Text("تنزيل النموذج", color = Background)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.weight(1f))
-            Text(
-                "تنزيل GGUF لا يعني أن تشغيل النموذج أصبح متاحاً. محرك التشغيل المحلي لم يتم توصيله بعد.",
-                color = Color.Gray,
-                fontSize = 11.sp
-            )
-        }
+        )
         return
     }
+
+    val current = characters[selectedCharacter]
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF171526), Background, Color(0xFF111827))
+                    listOf(Color(0xFF100A25), Bg, Color(0xFF120D26))
                 )
             )
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(Modifier.height(12.dp))
+
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Panel2)
+                            .border(1.dp, Purple.copy(alpha = .6f), RoundedCornerShape(16.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("🐾", fontSize = 27.sp)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            "Kitty AI",
+                            color = Color.White,
+                            fontSize = 25.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            "مساعدك الذكي",
+                            color = Muted,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = {
+                        notice("القائمة", "أقسام التطبيق الإضافية قيد التطوير.")
+                    }) {
+                        Text("☰", color = Color.White, fontSize = 25.sp)
+                    }
+                    IconButton(
+                        onClick = { showModelHub = true },
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(Panel2)
+                    ) {
+                        Text("⚙", color = Pink, fontSize = 24.sp)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            // Main character hero
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(218.dp)
+                    .border(1.dp, Purple.copy(alpha = .55f), RoundedCornerShape(26.dp)),
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(containerColor = Panel)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFF29114A), Color(0xFF17132B), Color(0xFF10182D))
+                            )
+                        )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(
+                            painter = painterResource(current.image),
+                            contentDescription = current.name,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            contentScale = ContentScale.Fit
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column(
+                            modifier = Modifier.weight(1.15f),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                "مرحباً بك في",
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "Kitty AI",
+                                color = current.color,
+                                fontSize = 25.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                current.greeting,
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                lineHeight = 20.sp
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Surface(
+                                color = Color(0xFF35204F),
+                                shape = RoundedCornerShape(50.dp)
+                            ) {
+                                Text(
+                                    "✦  ${current.name}",
+                                    color = current.color,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.padding(
+                                        horizontal = 12.dp,
+                                        vertical = 6.dp
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        "✦",
+                        color = Pink.copy(alpha = .8f),
+                        fontSize = 25.sp,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(14.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Egyptian voice status
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, Pink.copy(alpha = .5f), RoundedCornerShape(22.dp)),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Panel)
+            ) {
+                Column(Modifier.padding(15.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "الصوت المصري",
+                            color = Color.White,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text("♫", color = Pink, fontSize = 25.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF38205B)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("▶", color = Pink, fontSize = 21.sp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "KemeTone",
+                                color = Color.White,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "لهجة مصرية قاهرية",
+                                color = Muted,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Surface(
+                            color = Color(0xFF38205B),
+                            shape = RoundedCornerShape(30.dp)
+                        ) {
+                            Text(
+                                "تجريبي",
+                                color = Pink,
+                                fontSize = 11.sp,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    HorizontalDivider(color = Color.White.copy(alpha = .08f))
+                    Spacer(Modifier.height(9.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("●", color = Green, fontSize = 12.sp)
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            "نجح التصدير والاختبار على الكمبيوتر",
+                            color = Green,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Text(
+                        "لم يتم توصيل محرك الصوت بأندرويد بعد.",
+                        color = Muted,
+                        fontSize = 10.sp,
+                        modifier = Modifier.padding(start = 18.dp, top = 3.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            SectionHeading("الشخصيات", "اختار مساعدك", "♟")
+
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                characters.forEachIndexed { index, character ->
+                    CharacterTile(
+                        character = character,
+                        selected = selectedCharacter == index,
+                        onClick = { selectedCharacter = index }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            SectionHeading("اختصارات سريعة", "كل أدواتك في مكان واحد", "⚡")
+
+            Spacer(Modifier.height(10.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickAction(
+                    modifier = Modifier.weight(1f),
+                    title = if (favorite) "تمت الإضافة" else "المفضلة",
+                    subtitle = "شخصيتك",
+                    symbol = "★",
+                    color = Pink,
+                    onClick = { favorite = !favorite }
+                )
+                QuickAction(
+                    modifier = Modifier.weight(1f),
+                    title = "إدارة النماذج",
+                    subtitle = "تنزيل وتشغيل",
+                    symbol = "⇩",
+                    color = Green,
+                    onClick = { showModelHub = true }
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickAction(
+                    modifier = Modifier.weight(1f),
+                    title = "الإعدادات",
+                    subtitle = "تخصيص التطبيق",
+                    symbol = "☷",
+                    color = Cyan,
+                    onClick = {
+                        notice("إعدادات التطبيق", "خيارات الصوت والمظهر والأذونات هتتضاف في المرحلة القادمة.")
+                    }
+                )
+                QuickAction(
+                    modifier = Modifier.weight(1f),
+                    title = "عن التطبيق",
+                    subtitle = "معلومات Kitty AI",
+                    symbol = "ⓘ",
+                    color = Color(0xFFFFB04F),
+                    onClick = {
+                        notice(
+                            "عن Kitty AI",
+                            "مساعد شخصي بثلاث شخصيات، مع دعم مخطط للنماذج المحلية والصوت المصري."
+                        )
+                    }
+                )
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            // Current model card
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, Purple.copy(alpha = .35f), RoundedCornerShape(20.dp)),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Panel)
+            ) {
+                Column(Modifier.padding(15.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("النموذج المحلي", color = Muted, fontSize = 12.sp)
+                        Text("AI MODEL", color = Purple, fontSize = 10.sp)
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        selectedModel?.name ?: "لم يتم اختيار نموذج",
+                        color = Color.White,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (completedFile != null) "ملف النموذج محفوظ على الجهاز"
+                        else "اختار نموذجاً من مركز النماذج",
+                        color = Muted,
+                        fontSize = 11.sp
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = { showModelHub = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Purple)
+                    ) {
+                        Text("فتح مركز النماذج")
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+        }
+
+        // Bottom navigation
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF100C20))
+                .border(
+                    width = 1.dp,
+                    color = Purple.copy(alpha = .25f),
+                    shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+                )
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            BottomItem("⌂", "الرئيسية", true) { }
+            BottomItem("▣", "النماذج", false) { showModelHub = true }
+
+            Button(
+                onClick = {
+                    notice(
+                        "المحادثة الصوتية",
+                        "المحادثة ومحرك الصوت لسه قيد التوصيل. مش هنشغّل زر وهمي أو نعرض ردود غير حقيقية."
+                    )
+                },
+                modifier = Modifier.size(62.dp),
+                shape = CircleShape,
+                contentPadding = PaddingValues(0.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Purple)
+            ) {
+                Text("🎙", fontSize = 25.sp)
+            }
+
+            BottomItem("▥", "الإحصائيات", false) {
+                notice("الإحصائيات", "هتظهر هنا إحصائيات الاستخدام والتنزيلات بعد إضافة نظام التسجيل.")
+            }
+            BottomItem("⋯", "المزيد", false) {
+                notice("المزيد", "الأقسام الإضافية قيد التطوير.")
+            }
+        }
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            containerColor = Panel2,
+            title = {
+                Text(dialogTitle, color = Pink, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(dialogMessage, color = Color.White, lineHeight = 21.sp)
+            },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text("تمام", color = Pink)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SectionHeading(title: String, subtitle: String, symbol: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column {
+            Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = Muted, fontSize = 11.sp)
+        }
+        Text(symbol, color = Purple, fontSize = 24.sp)
+    }
+}
+
+@Composable
+private fun CharacterTile(
+    character: KittyCharacter,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(112.dp)
+            .clip(RoundedCornerShape(19.dp))
+            .background(
+                if (selected) Color(0xFF30204B) else Panel
+            )
+            .border(
+                1.dp,
+                if (selected) character.color else Color.White.copy(alpha = .10f),
+                RoundedCornerShape(19.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(9.dp),
         horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(
+            painter = painterResource(character.image),
+            contentDescription = character.name,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(92.dp),
+            contentScale = ContentScale.Fit
+        )
+        Text(
+            character.name,
+            color = character.color,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            character.subtitle,
+            color = Muted,
+            fontSize = 9.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
+        if (selected) {
+            Spacer(Modifier.height(5.dp))
+            Text("● مختارة", color = Green, fontSize = 9.sp)
+        }
+    }
+}
+
+@Composable
+private fun QuickAction(
+    modifier: Modifier,
+    title: String,
+    subtitle: String,
+    symbol: String,
+    color: Color,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(color.copy(alpha = .28f), Panel)
+                )
+            )
+            .border(1.dp, color.copy(alpha = .45f), RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 13.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(symbol, color = color, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(5.dp))
+        Text(
+            title,
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            subtitle,
+            color = Muted,
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun BottomItem(
+    symbol: String,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(13.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            symbol,
+            color = if (selected) Pink else Muted,
+            fontSize = 23.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            label,
+            color = if (selected) Color.White else Muted,
+            fontSize = 9.sp
+        )
+    }
+}
+
+@Composable
+private fun ModelManagerScreen(
+    models: List<AiModel>,
+    repository: ModelDownloadRepository,
+    selectedModel: AiModel?,
+    downloadingId: String?,
+    downloadedBytes: Long,
+    totalBytes: Long?,
+    status: String,
+    completedFile: File?,
+    onBack: () -> Unit,
+    onDownload: (AiModel) -> Unit,
+    onSelect: (AiModel) -> Unit,
+    onCancel: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Bg)
+            .verticalScroll(rememberScrollState())
+            .padding(17.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -289,198 +761,144 @@ fun ModelHubScreen() {
         ) {
             Column {
                 Text(
-                    "KITTY AI",
+                    "مركز النماذج",
                     color = Color.White,
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 2.sp
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Text("عالمك الصغير من الذكاء", color = Color.LightGray, fontSize = 12.sp)
+                Text("إدارة النماذج المحلية", color = Muted, fontSize = 12.sp)
             }
-
-            IconButton(
-                onClick = { showSettings = true },
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(Panel)
-            ) {
-                Text("⚙", color = Pink, fontSize = 23.sp)
+            TextButton(onClick = onBack) {
+                Text("رجوع", color = Pink)
             }
         }
 
-        Spacer(Modifier.height(18.dp))
-
-        Text(
-            "اختار صديقك",
-            color = Color.White,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            "اسحب يمين أو شمال للتبديل بين الشخصيات",
-            color = Color.LightGray,
-            fontSize = 12.sp
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentPadding = PaddingValues(horizontal = 5.dp),
-            pageSpacing = 14.dp
-        ) { page ->
-            val character = characters[page]
-
-            Card(
-                modifier = Modifier.fillMaxSize(),
-                shape = RoundedCornerShape(30.dp),
-                colors = CardDefaults.cardColors(containerColor = Panel)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    character.color.copy(alpha = 0.19f),
-                                    Panel,
-                                    Color(0xFF171927)
-                                )
-                            )
-                        )
-                        .padding(17.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(character.image),
-                            contentDescription = character.name,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .fillMaxHeight(),
-                            contentScale = ContentScale.Fit
-                        )
-                    }
-
-                    Text(
-                        character.name,
-                        color = character.color,
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        character.subtitle,
-                        color = Color.White,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(7.dp))
-                    Text(
-                        character.description,
-                        color = Color.LightGray,
-                        fontSize = 12.sp
-                    )
-                    Spacer(Modifier.height(15.dp))
-
-                    Button(
-                        onClick = { showChatNotice = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = character.color
-                        )
-                    ) {
-                        Text(
-                            "ابدأ مع ${character.name}",
-                            color = Background,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            characters.forEachIndexed { index, character ->
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .size(if (pagerState.currentPage == index) 22.dp else 8.dp, 8.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (pagerState.currentPage == index) character.color
-                            else Color.DarkGray
-                        )
-                )
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
 
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, Purple.copy(alpha = .4f), RoundedCornerShape(20.dp)),
             colors = CardDefaults.cardColors(containerColor = Panel),
             shape = RoundedCornerShape(20.dp)
         ) {
-            Column(Modifier.padding(14.dp)) {
-                Text("النموذج المختار", color = Color.LightGray, fontSize = 12.sp)
-                Text(
-                    selectedModel?.name ?: "لم يتم اختيار نموذج",
-                    color = Pink,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    if (completedFile != null) "ملف النموذج محفوظ على الجهاز"
-                    else status,
-                    color = Color.LightGray,
-                    fontSize = 11.sp
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = { showSettings = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text("إدارة النماذج والتنزيلات", color = Color.White)
+            Column(Modifier.padding(15.dp)) {
+                Text("حالة التنزيل", color = Purple, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(5.dp))
+                Text(status, color = Color.White, fontSize = 13.sp)
+
+                if (downloadingId != null) {
+                    Spacer(Modifier.height(12.dp))
+                    val fraction = totalBytes?.takeIf { it > 0L }
+                        ?.let { (downloadedBytes.toFloat() / it).coerceIn(0f, 1f) }
+
+                    if (fraction != null) {
+                        LinearProgressIndicator(
+                            progress = { fraction },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Pink
+                        )
+                        Text(
+                            "${formatBytes(downloadedBytes)} / ${formatBytes(totalBytes!!)}",
+                            color = Muted,
+                            fontSize = 11.sp
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Pink
+                        )
+                        Text(formatBytes(downloadedBytes), color = Muted, fontSize = 11.sp)
+                    }
+
+                    OutlinedButton(
+                        onClick = onCancel,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("إلغاء التنزيل")
+                    }
                 }
             }
         }
-    }
 
-    if (showChatNotice) {
-        AlertDialog(
-            onDismissRequest = { showChatNotice = false },
-            containerColor = Panel,
-            title = {
-                Text("قريباً", color = Pink, fontWeight = FontWeight.Bold)
-            },
-            text = {
-                Text(
-                    "واجهة الشخصيات جاهزة، لكن المحادثة ومحرك الذكاء الاصطناعي لم يتم توصيلهما بعد. لن نعرض ردوداً وهمية.",
-                    color = Color.White
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showChatNotice = false }) {
-                    Text("تمام", color = Pink)
+        Spacer(Modifier.height(16.dp))
+
+        models.forEach { model ->
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+                    .border(1.dp, Purple.copy(alpha = .22f), RoundedCornerShape(19.dp)),
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(19.dp)
+            ) {
+                Column(Modifier.padding(15.dp)) {
+                    Text(
+                        model.name,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp
+                    )
+                    Text(
+                        "${model.parameterCount} · ${model.quantization.label}",
+                        color = Pink,
+                        fontSize = 12.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        model.description,
+                        color = Muted,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp
+                    )
+                    Spacer(Modifier.height(12.dp))
+
+                    when {
+                        downloadingId == model.id -> {
+                            Text("التنزيل جارٍ...", color = Pink)
+                        }
+                        repository.isPresent(model) -> {
+                            Text("موجود على الجهاز", color = Green)
+                            Button(
+                                onClick = { onSelect(model) },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                            ) {
+                                Text(
+                                    if (selectedModel?.id == model.id) "النموذج المختار"
+                                    else "اختيار النموذج",
+                                    color = Bg
+                                )
+                            }
+                        }
+                        else -> {
+                            Button(
+                                onClick = { onDownload(model) },
+                                enabled = downloadingId == null,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = Purple)
+                            ) {
+                                Text("تنزيل النموذج", color = Bg)
+                            }
+                        }
+                    }
                 }
             }
+        }
+
+        Text(
+            "تنزيل ملف GGUF لا يعني أن تشغيل الذكاء الاصطناعي أصبح متاحاً. محرك الاستدلال المحلي لم يتم توصيله بعد.",
+            color = Muted,
+            fontSize = 11.sp,
+            lineHeight = 17.sp
         )
+        if (completedFile != null) {
+            Text(
+                "الملف المحدد: ${completedFile.name}",
+                color = Green,
+                fontSize = 11.sp
+            )
+        }
     }
 }
 
