@@ -31,7 +31,7 @@ private val FeatureMuted = Color(0xFFB8AECF)
 private fun FeaturePage(
     title: String,
     onBack: () -> Unit,
-    content: @Composable Column.() -> Unit
+    content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         Modifier.fillMaxSize().background(FeatureBg)
