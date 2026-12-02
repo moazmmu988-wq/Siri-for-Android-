@@ -3,6 +3,7 @@ package com.kittyai.models
 enum class Quantization(val label: String) {
     UD_IQ2_XXS("UD-IQ2_XXS"),
     IQ3_M("IQ3_M"),
+    Q5_K_M("Q5_K_M"),
     Q4_K_M("Q4_K_M")
 }
 
